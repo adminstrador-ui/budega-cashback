@@ -12,7 +12,18 @@ ou **automaticamente** numa maquininha com API (Cielo LIO, Stone, PagBank — fa
 | App do cliente | `apps/mobile` | React Native + Expo Router | cliente final |
 | Regras de negócio | `packages/shared` | TypeScript puro + Vitest | API e apps |
 
-## Rodar localmente
+## Rodar no seu computador (sem programar)
+
+1. Instale o [Docker Desktop](https://www.docker.com/products/docker-desktop/) e abra o programa (no Windows ele pede para ativar o WSL; aceite e reinicie se pedir).
+2. Baixe este projeto: botão verde **Code** → **Download ZIP**, e descompacte numa pasta.
+3. Dê dois cliques em **iniciar-windows.bat** (Windows) ou **iniciar-mac.command** (Mac; na primeira vez, clique com o botão direito → Abrir).
+4. Na primeira vez leva de 5 a 10 minutos. Quando terminar, o painel abre sozinho no navegador:
+   - Painel: http://localhost:3000 — `dono@budega.local` / `budega123`
+   - Balcão: http://localhost:3000/balcao — PIN `1234`
+   - Para usar o Balcão no celular, na mesma rede Wi-Fi: http://IP-DO-COMPUTADOR:3000/balcao
+5. Para desligar: **parar-windows.bat** ou **parar-mac.command**. Os dados ficam guardados para a próxima vez.
+
+## Rodar localmente (desenvolvimento)
 
 Pré-requisitos: Node 22, pnpm 10, Docker.
 

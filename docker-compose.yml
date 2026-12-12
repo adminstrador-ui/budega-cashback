@@ -1,3 +1,6 @@
+# Sobe o sistema inteiro: banco, filas, API e painel/Balcão.
+#   docker compose up -d --build
+# Painel: http://localhost:3000  ·  Balcão: http://localhost:3000/balcao  ·  API: http://localhost:3333/docs
 services:
   postgres:
     image: postgres:16-alpine
@@ -7,8 +10,30 @@ services:
       POSTGRES_DB: cashback
     ports: ["5432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U budega -d cashback"]
+      interval: 3s
+      retries: 20
   redis:
     image: redis:7-alpine
     ports: ["6379:6379"]
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment:
+      DATABASE_URL: postgresql://budega:budega@postgres:5432/cashback?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: troque-este-segredo
+      API_PORT: "3333"
+      OTP_PROVIDER: console
+    ports: ["3333:3333"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    restart: unless-stopped
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile, args: { NEXT_PUBLIC_API_URL: "http://localhost:3333" } }
+    ports: ["3000:3000"]
+    depends_on: [api]
+    restart: unless-stopped
 volumes:
   pgdata:
