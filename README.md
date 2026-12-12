@@ -50,4 +50,4 @@ python manage.py runserver
 - Produção: defina `DEBUG=0`, `SECRET_KEY`, `DATABASE_URL` (PostgreSQL, precisa de `psycopg`) e `CSRF_TRUSTED_ORIGINS`, e sirva com gunicorn + `collectstatic`.
 - SMS do código de login: hoje `OTP_PROVIDER=console` mostra o código na tela (modo de teste).
 
-Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md). A versão anterior em TypeScript está na tag `v0.1-typescript`.
+Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md). A versão anterior em TypeScript está no branch `versao-typescript` (e no histórico do main).
