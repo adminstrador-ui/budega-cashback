@@ -1,0 +1,34 @@
+{% extends "balcao/base.html" %}
+{% block content %}
+<h2 style="font-size:26px;color:var(--bordo)">Identificar cliente</h2>
+<p class="mut" style="margin-top:4px">CPF, celular ou leia o QR do app do cliente.</p>
+<form method="get" class="stack" id="busca">
+  <div><label class="l" for="q">CPF, celular ou QR</label><input id="q" name="q" class="big-input" value="{{ q }}" autocomplete="off" autofocus placeholder="Ex.: (85) 99999-0001"></div>
+  <div><label class="l" for="compra">Valor da compra (R$) <small>opcional, já mostra quanto pode usar</small></label><input id="compra" name="compra" class="big-input" inputmode="decimal" placeholder="0,00"></div>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <button class="btn lg">Buscar cliente</button>
+  <button type="button" class="btn sec lg" id="lerqr" hidden>📷 Ler QR com a câmera</button>
+  <video id="camera" playsinline muted></video>
+</form>
+{% if pendentes %}
+<div class="card" style="margin-top:20px"><h3>Códigos aguardando</h3>
+  {% for r in pendentes %}<a class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit" href="{% url 'balcao:resgate' r.id %}"><span><b>{{ r.code }}</b> · {{ r.wallet.customer }}</span><span class="badge y">continuar</span></a>{% endfor %}
+</div>{% endif %}
+<script>
+// Leitura do QR pela câmera quando o navegador suporta (Chrome no Android). Leitor USB também funciona: ele "digita" no campo.
+if ('BarcodeDetector' in window && navigator.mediaDevices) {
+  const btn = document.getElementById('lerqr'), video = document.getElementById('camera'); btn.hidden = false;
+  btn.onclick = async () => {
+    const det = new BarcodeDetector({ formats: ['qr_code'] });
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    video.srcObject = stream; video.style.display = 'block'; await video.play();
+    const tick = async () => {
+      const codes = await det.detect(video).catch(() => []);
+      if (codes.length) { stream.getTracks().forEach(t => t.stop()); document.getElementById('q').value = codes[0].rawValue; document.getElementById('busca').submit(); }
+      else requestAnimationFrame(tick);
+    };
+    tick();
+  };
+}
+</script>
+{% endblock %}

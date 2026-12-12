@@ -1,0 +1,37 @@
+{% extends "balcao/base.html" %}{% load money %}
+{% block content %}
+{% if r.status == "RESERVED" %}
+<div class="cupom">
+  <div class="mut">Código do resgate · {{ c.name|default:c.phone_display }}</div>
+  <div class="v">{{ r.code }}</div>
+  <div>vence em <span class="count" id="count" data-s="{{ segundos }}">--:--</span></div>
+</div>
+<ol class="steps">
+  <li>No <b>SmartPos</b>, lance um desconto de <b>{{ r.amount_cents|brl }}</b> na venda de {{ r.purchase_cents|brl }}.</li>
+  <li>Finalize a venda e anote o <b>nº do cupom</b>.</li>
+  <li>Confirme aqui o valor pago e o cupom.</li>
+</ol>
+{% if r.store.require_customer_confirmation %}<p class="badge {% if r.customer_confirmed_at %}g{% else %}y{% endif %}">{% if r.customer_confirmed_at %}Cliente confirmou no app{% else %}Aguardando o cliente confirmar no app{% endif %}</p>{% endif %}
+<form method="post" class="stack">{% csrf_token %}
+  <div class="grid2">
+    <div><label class="l" for="pago">Valor pago (R$)</label><input id="pago" name="pago" class="big-input" inputmode="decimal" value="{{ pago_sugerido|cents_input }}" required></div>
+    <div><label class="l" for="cupom">Nº do cupom</label><input id="cupom" name="cupom" class="big-input" required autofocus></div>
+  </div>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <button class="btn lg">Confirmar resgate</button>
+</form>
+<form method="post" action="{% url 'balcao:cancelar' r.id %}" style="margin-top:10px">{% csrf_token %}<button class="btn ghost lg">Cancelar resgate</button></form>
+<script>
+const el = document.getElementById('count'); let s = +el.dataset.s;
+const t = () => { el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); if (s-- <= 0) location.reload(); else setTimeout(t, 1000); };
+t();
+</script>
+{% else %}
+<div class="card" style="text-align:center">
+  <h2 style="color:var(--bordo)">Resgate {% if r.status == "CONFIRMED" %}confirmado{% elif r.status == "CANCELLED" %}cancelado{% else %}vencido{% endif %}</h2>
+  <p class="mut">Código {{ r.code }} · {{ r.amount_cents|brl }}</p>
+  {% if r.status == "EXPIRED" %}<p>Se o desconto já foi lançado no SmartPos, gere um novo código para o cliente.</p>{% endif %}
+  <a class="btn lg" href="{% url 'balcao:cliente' c.id %}?compra={{ r.purchase_cents|cents_input }}">Voltar ao cliente</a>
+</div>
+{% endif %}
+{% endblock %}

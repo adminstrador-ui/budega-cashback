@@ -1,0 +1,28 @@
+{% extends "painel/base.html" %}{% load money %}
+{% block t %}Conferência{% endblock %}
+{% block content %}
+<div class="page-h"><div><h1>Conferência do dia</h1><p class="mut" style="margin:4px 0 0">Compare os descontos abaixo com o relatório de descontos do SmartPos, pelo nº do cupom.</p></div>
+  <form class="row" method="get">
+    <a class="btn sec sm" href="?data={{ anterior|date:'Y-m-d' }}">←</a>
+    <input type="date" name="data" value="{{ dia|date:'Y-m-d' }}" onchange="this.form.submit()" style="width:170px">
+    <a class="btn sec sm" href="?data={{ proximo|date:'Y-m-d' }}">→</a>
+    <a class="btn gold sm" href="?data={{ dia|date:'Y-m-d' }}&formato=csv">Baixar planilha (CSV)</a>
+  </form>
+</div>
+<div class="stats">
+  <div class="card stat a"><div class="k">Descontos de cashback</div><div class="v">{{ tot_desc|brl }}</div><div class="h">{{ n_desc }} cupom(ns) para conferir</div></div>
+  <div class="card stat"><div class="k">Vendas no dia</div><div class="v">{{ rows|length }}</div></div>
+  <div class="card stat"><div class="k">Total pago</div><div class="v">{{ tot_pago|brl }}</div></div>
+  <div class="card stat"><div class="k">Cashback gerado</div><div class="v">{{ tot_cb|brl }}</div></div>
+</div>
+<div class="card" style="padding:0;margin-top:16px"><div class="scroll"><table>
+<tr><th>Hora</th><th>Cupom</th><th>Cliente</th><th>Operador</th><th class="r">Compra</th><th class="r">Desconto</th><th class="r">Pago</th><th class="r">Cashback</th><th></th></tr>
+{% for r in rows %}<tr class="{% if r.reversed_at %}strike{% endif %}">
+  <td>{{ r.created_at|time:"H:i" }}</td><td><b>{{ r.receipt_number|default:"—" }}</b></td>
+  <td><a href="{% url 'painel:cliente' r.wallet.customer_id %}">{{ r.wallet.customer }}</a></td><td>{{ r.operator|default:r.get_source_display }}</td>
+  <td class="r">{{ r.gross_cents|brl }}</td><td class="r">{% if r.discount_cents %}<span class="badge y">{{ r.discount_cents|brl }}</span>{% else %}—{% endif %}</td>
+  <td class="r">{{ r.paid_cents|brl }}</td><td class="r pos">{{ r.cashback_cents|brl }}</td>
+  <td>{% if r.reversed_at %}<span class="badge r">Estornada</span>{% else %}<form method="post" action="{% url 'painel:estornar' r.id %}" onsubmit="return confirm('Estornar esta venda? O cashback gerado sai e o saldo usado volta para o cliente.')">{% csrf_token %}<button class="btn ghost sm">Estornar</button></form>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="9" class="empty">Nenhuma venda com cashback neste dia.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

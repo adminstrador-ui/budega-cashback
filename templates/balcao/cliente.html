@@ -1,0 +1,37 @@
+{% extends "balcao/base.html" %}{% load money %}
+{% block content %}
+<p><a href="{% url 'balcao:inicio' %}">← Outro cliente</a></p>
+<div class="saldo">
+  <div style="opacity:.8">{{ c.name|default:c.phone_display }}</div>
+  <div class="v">{{ s.available_cents|brl }}</div>
+  <div style="font-size:14px;opacity:.85">saldo disponível{% if s.next_expiry %} · {{ s.next_expiry.cents|brl }} vence em {{ s.next_expiry.date|date:"d/m" }}{% endif %}</div>
+</div>
+<form method="get" class="row" style="margin-top:16px;flex-wrap:nowrap">
+  <input name="compra" class="big-input" inputmode="decimal" placeholder="Valor da compra (R$)" value="{% if compra %}{{ compra|cents_input }}{% endif %}" aria-label="Valor da compra">
+  <button class="btn sec" style="min-height:56px">Calcular</button>
+</form>
+{% if compra %}
+  <div class="card stack" style="margin-top:14px">
+    <div class="row" style="justify-content:space-between"><span class="mut">Compra</span><b>{{ compra|brl }}</b></div>
+    {% if s.quote.max_cents %}
+      <div class="row" style="justify-content:space-between"><span class="mut">Pode usar até</span><b class="pos" style="font-size:20px">{{ s.quote.max_cents|brl }}</b></div>
+      <form method="post" action="{% url 'balcao:reservar' c.id %}" class="stack">{% csrf_token %}
+        <input type="hidden" name="compra" value="{{ compra|cents_input }}">
+        <div><label class="l" for="valor">Usar quanto? (R$)</label><input id="valor" name="valor" class="big-input" inputmode="decimal" value="{{ s.quote.max_cents|cents_input }}"></div>
+        <button class="btn lg">Usar saldo e gerar código</button>
+      </form>
+    {% else %}
+      <div class="err">{{ reason }}</div>
+    {% endif %}
+    <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:10px"><span class="mut">Sem usar saldo, ganha</span><b>{{ cashback_previsto|brl }} ({{ pct|pct }}{% if rule %} · {{ rule }}{% endif %})</b></div>
+  </div>
+{% endif %}
+<form method="post" action="{% url 'balcao:acumular' c.id %}" class="card stack" style="margin-top:14px">{% csrf_token %}
+  <h3>Só acumular cashback</h3>
+  <div class="grid2">
+    <div><label class="l" for="v2">Valor pago (R$)</label><input id="v2" name="valor" class="big-input" inputmode="decimal" value="{% if compra %}{{ compra|cents_input }}{% endif %}" required></div>
+    <div><label class="l" for="cupom">Nº do cupom</label><input id="cupom" name="cupom" class="big-input" placeholder="opcional"></div>
+  </div>
+  <button class="btn gold lg">Registrar compra</button>
+</form>
+{% endblock %}

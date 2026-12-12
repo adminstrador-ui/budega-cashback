@@ -1,0 +1,47 @@
+{% extends "painel/base.html" %}{% load money %}
+{% block t %}Regras{% endblock %}
+{% block content %}
+<div class="page-h"><div><h1>Regras do cashback</h1><p class="mut" style="margin:4px 0 0">Agora vale <b>{{ pct_agora|pct }}</b>{% if regra_agora %} (regra “{{ regra_agora }}”){% endif %}.</p></div></div>
+<div class="balc" style="grid-template-columns:minmax(0,1fr) minmax(0,400px)">
+<form method="post" class="card stack">{% csrf_token %}<input type="hidden" name="acao" value="loja">
+  <h3>Configuração da loja</h3>
+  <div><label class="l">Nome da loja</label><input name="name" value="{{ store.name }}"></div>
+  <div class="grid2">
+    <div><label class="l">Cashback (% da compra)</label><input name="cashback_percent" value="{{ store.cashback_percent_bps|pct|cut:"%" }}" inputmode="decimal"></div>
+    <div><label class="l">Validade do saldo (dias)</label><input name="validity_days" type="number" min="1" value="{{ store.validity_days }}"></div>
+    <div><label class="l">Uso máximo por compra (%)</label><input name="max_redeem_percent" value="{{ store.max_redeem_percent_bps|pct|cut:"%" }}" inputmode="decimal"></div>
+    <div><label class="l">Resgate mínimo (R$)</label><input name="min_redeem_cents" value="{{ store.min_redeem_cents|cents_input }}" inputmode="decimal"></div>
+    <div><label class="l">Compra mínima p/ ganhar (R$) <small>opcional</small></label><input name="min_purchase_cents" value="{% if store.min_purchase_cents %}{{ store.min_purchase_cents|cents_input }}{% endif %}" inputmode="decimal"></div>
+    <div><label class="l">Teto de cashback por compra (R$) <small>opcional</small></label><input name="max_cashback_per_purchase_cents" value="{{ store.max_cashback_per_purchase_cents|cents_input }}" inputmode="decimal"></div>
+    <div><label class="l">Limite de uso por dia (R$) <small>opcional</small></label><input name="max_redeem_per_day_cents" value="{{ store.max_redeem_per_day_cents|cents_input }}" inputmode="decimal"></div>
+    <div><label class="l">Validade do código no caixa (min)</label><input name="reservation_ttl_minutes" type="number" min="1" value="{{ store.reservation_ttl_minutes }}"></div>
+  </div>
+  <h3 style="margin-top:6px">Como o desconto é aplicado</h3>
+  <label class="check"><input type="checkbox" name="mode_manual" {% if store.mode_manual %}checked{% endif %}> <span><b>Manual (Balcão + SmartPos)</b><br><span class="mut">O caixa gera o código no Balcão e lança o desconto no SmartPos.</span></span></label>
+  <label class="check"><input type="checkbox" name="mode_automatic" {% if store.mode_automatic %}checked{% endif %}> <span><b>Automático na maquininha</b> <span class="badge">futuro</span><br><span class="mut">Para maquininhas com API (Cielo LIO, Stone, PagBank).</span></span></label>
+  <label class="check"><input type="checkbox" name="require_customer_confirmation" {% if store.require_customer_confirmation %}checked{% endif %}> <span><b>Cliente confirma no app</b><br><span class="mut">O resgate só é confirmado depois que o cliente aprova no celular.</span></span></label>
+  <button class="btn">Salvar configurações</button>
+  <p class="note" style="margin:0">Exemplo: numa compra de {{ exemplo.compra|brl }} o cliente ganha {{ exemplo.cb|brl }} de cashback, que vale por {{ store.validity_days }} dias.</p>
+</form>
+<div class="stack">
+  <div class="card stack"><h3>Regras especiais</h3>
+    {% for r in rules %}<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:10px">
+      <div><b>{{ r.name }}</b> · {{ r.percent_bps|pct }} {% if r.active %}<span class="badge g">ativa</span>{% else %}<span class="badge">desligada</span>{% endif %}<br>
+      <span class="mut" style="font-size:14px">{{ r.dias_txt }}{% if r.start_time %} · {{ r.start_time|time:"H:i" }}–{{ r.end_time|time:"H:i"|default:"24:00" }}{% endif %}</span></div>
+      <div class="row">
+        <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="alternar_regra"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn sec sm">{% if r.active %}Desligar{% else %}Ligar{% endif %}</button></form>
+        <form method="post" onsubmit="return confirm('Excluir a regra?')">{% csrf_token %}<input type="hidden" name="acao" value="excluir_regra"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn ghost sm">Excluir</button></form>
+      </div></div>
+    {% empty %}<p class="mut">Nenhuma regra especial.</p>{% endfor %}
+  </div>
+  <form method="post" class="card stack">{% csrf_token %}<input type="hidden" name="acao" value="nova_regra">
+    <h3>Nova regra</h3>
+    <div><label class="l">Nome</label><input name="nome" placeholder="Ex.: Happy hour" required></div>
+    <div><label class="l">Cashback (%)</label><input name="percent" inputmode="decimal" placeholder="6" required></div>
+    <div><label class="l">Dias</label><div class="week">{% for i, n in dias %}<label><input type="checkbox" name="dias" value="{{ i }}">{{ n }}</label>{% endfor %}</div><p class="note">Nenhum marcado = todos os dias.</p></div>
+    <div class="grid2"><div><label class="l">Das <small>opcional</small></label><input type="time" name="inicio"></div><div><label class="l">Até</label><input type="time" name="fim"></div></div>
+    <button class="btn gold">Criar regra</button>
+  </form>
+</div>
+</div>
+{% endblock %}

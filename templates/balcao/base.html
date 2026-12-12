@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Balcão · Budega Cashback{% endblock %}
+{% block body %}
+<div class="bal">
+  <header>
+    <a href="{% url 'balcao:inicio' %}"><img src="{% static 'img/logo.png' %}" alt="Budega Conveniência"></a>
+    {% if request.operator %}<div class="op">{{ request.operator.name }}<br><a href="{% url 'balcao:sair' %}">trocar operador</a></div>{% endif %}
+  </header>
+  <main>
+    {% include "_messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

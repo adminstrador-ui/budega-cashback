@@ -1,9 +1,6 @@
-node_modules
-dist
-.next
-.expo
+.venv/
+__pycache__/
+*.pyc
+dados/
+staticfiles/
 .env
-*.log
-coverage
-*.tsbuildinfo
-next-env.d.ts

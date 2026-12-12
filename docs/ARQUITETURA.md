@@ -1,46 +1,46 @@
-# Arquitetura
+# Arquitetura (v0.2, Python + HTML)
 
-```
- App do cliente (Expo) ──┐
- Painel web (Next.js) ───┼──► API NestJS ──► PostgreSQL (razão + lotes)
- Balcão PWA (Next.js) ───┤        │
- Maquininha c/ API ──────┘        └──► Redis/BullMQ (expiração de reservas e de saldo)
-   (adaptador por fornecedor)
-```
+## Visão geral
 
-## Princípios
+Um único servidor Django atende quatro áreas:
 
-- **Saldo = razão contábil.** Todo movimento é um `LedgerEntry` (CREDIT, REDEMPTION, EXPIRATION, ADJUSTMENT, REVERSAL) com `balanceAfter`.
-- **Créditos em lotes (`CreditLot`)** com validade própria; resgates consomem primeiro o que vence antes (FIFO).
-- **Dinheiro em centavos (int) e percentuais em basis points** (300 = 3%). Nada de float.
-- **Concorrência:** toda operação de saldo roda em transação com `SELECT … FOR UPDATE` na carteira, evitando resgate duplo.
-- **Resgate em duas etapas:** `RESERVED` (código 6 dígitos, expira em N min) → `CONFIRMED` com valor pago e nº do cupom, ou `CANCELLED`/`EXPIRED` (valor volta ao saldo automaticamente, pois só reservas ativas contam como "reservado").
-- **Agnóstico de POS:** a regra vive na API; o modo manual usa a tela Balcão, o automático usa `/pos/:provider/*` com um adaptador por fornecedor e chave por dispositivo. Idempotência por `posTransactionId`.
+| Área | Caminho | Quem usa | Autenticação |
+|---|---|---|---|
+| Painel | `/painel/` | dono, gerente | usuário e senha (Django auth) |
+| Balcão | `/balcao/` | operador do caixa | PIN do operador (sessão) |
+| App do cliente | `/app/` | cliente | celular + código de 6 dígitos (sessão de 90 dias) |
+| API | `/api/v1/` | maquininhas com API (futuro) | `X-Device-Serial` + `X-Api-Key` |
 
-## Módulos da API (`apps/api/src`)
+As páginas são HTML gerado no servidor, com um pouco de JavaScript só onde ajuda (teclado do PIN, contagem regressiva do código, leitura de QR pela câmera). O banco padrão é SQLite (um arquivo); PostgreSQL é opcional.
 
-| Módulo | Rotas | Quem usa |
-| --- | --- | --- |
-| `auth` | `POST /auth/admin/login`, `/auth/operator/login`, `/auth/customer/otp`, `/auth/customer/verify` | todos |
-| `balcao` | `GET /balcao/lookup`, `POST /balcao/redemptions`, `…/:id/confirm`, `…/:id/cancel`, `POST /balcao/sales`, `POST /balcao/customers` | operador |
-| `admin` | `/admin/stores/:id/{dashboard,reconciliation(.csv),settings,rules,customers,sales,operators}` | dono/gerente |
-| `customer` | `GET /me`, `/me/qr`, `/me/statement`, `/me/redemptions/pending`, `POST /me/redemptions/:id/confirm` | app do cliente |
-| `pos` | `POST /pos/:provider/redemptions`, `/confirm`, `/redemptions/:id/cancel` | maquininha |
-| `wallet` | núcleo: reserva, confirmação, crédito, ajuste, estorno, expiração | interno |
-| `jobs` | BullMQ: `expire-reservations` (1 min), `expire-credits` (1 h) | interno |
+## Regras de cashback
 
-Documentação interativa: `http://localhost:3333/docs` (Swagger).
+- Valores em centavos inteiros e percentuais em pontos-base (300 = 3%).
+- Cashback = piso(valor pago × percentual), com compra mínima e teto por compra opcionais. A parte paga com saldo não gera cashback.
+- Regras especiais por dia da semana e horário substituem o percentual padrão (vale a de maior prioridade).
+- Cada cashback vira um **lote de crédito** com validade. O uso consome primeiro o lote que vence antes.
+- Saldo disponível = lotes válidos − resgates reservados.
+- Máximo de uso = menor entre saldo e % máximo da compra, respeitando resgate mínimo e limite diário.
+- Todo movimento vai para o **extrato** (crédito, uso, vencimento, ajuste, estorno) com o saldo depois.
+- Operações de saldo rodam em transação com a carteira travada, para impedir uso em dobro.
 
-## Segurança e LGPD
+## Fluxo do Balcão (modo manual)
 
-- Operador entra com PIN (bcrypt, único por loja); tudo registra operador e horário.
-- Cliente entra com celular + código (OTP de 6 dígitos, 10 min, 5 tentativas); QR do app é um token de 5 min.
-- Rate limit global e mais restrito no login.
-- Consentimento LGPD no cadastro; painel exporta e anonimiza os dados do cliente (o razão é mantido sem dados pessoais).
+1. Operador entra com PIN.
+2. Identifica o cliente por CPF, celular ou QR do app (`BDG:` + token assinado que vale 5 minutos). Se não existe, cadastro rápido com aceite LGPD.
+3. Informa o valor da compra e vê quanto pode usar.
+4. **Usar saldo:** gera código de 6 dígitos (vale 15 min) e reserva o valor. O operador lança o desconto no SmartPos, finaliza e confirma no Balcão com valor pago e nº do cupom.
+5. **Só acumular:** registra o valor pago (e o cupom, se quiser).
+6. No Painel, a **Conferência** lista as vendas do dia por cupom, com planilha CSV, para comparar com o relatório de descontos do SmartPos. Erros são corrigidos com **estorno** (tira o cashback gerado e devolve o saldo usado).
 
-## Próximos passos
+## Modelo de dados
 
-- Plugar WhatsApp Business/SMS em `NotificationsService` e Expo Push.
-- App Kotlin para Cielo LIO usando `/pos/cielo-lio/*` (modo automático).
-- Crédito pela leitura do QR Code da NFC-e, níveis e campanhas.
-- Deploy: API no Railway/Render (Dockerfile em `apps/api`), web na Vercel, banco no Neon/Supabase.
+`Store` (configuração) · `StoreUser` · `CashbackRule` · `Operator` · `Customer` · `Wallet` · `CreditLot` · `LedgerEntry` · `Sale` · `Redemption` · `OtpCode` · `PosDevice`.
+
+## Modo automático (futuro)
+
+A API `/api/v1/pos/` (`lookup`, `reserve`, `confirm`, `cancel`, `sale`) permite que um app na maquininha (ex.: Cielo LIO, em Kotlin) aplique o desconto sem digitação. Fica desligado até ser ativado em Regras.
+
+## LGPD
+
+Aceite registrado no cadastro, exportação dos dados do cliente em JSON e anonimização (mantém o histórico financeiro).

@@ -1,0 +1,9 @@
+{% extends "app/base.html" %}{% load money %}
+{% block content %}
+<div class="hd" style="padding-bottom:28px"><h1 style="font-size:26px">Extrato</h1></div>
+<div style="padding:16px">
+  {% for e in entries %}<div class="ent"><div><b>{{ e.get_type_display }}</b><div class="note">{{ e.created_at|date:"d/m/Y H:i" }} · saldo {{ e.balance_after|brl }}</div></div><b class="{% if e.amount_cents > 0 %}pos{% else %}neg{% endif %}">{{ e.amount_cents|signed_brl }}</b></div>
+  {% empty %}<p class="mut">Nenhum movimento ainda.</p>{% endfor %}
+</div>
+<nav class="tb"><a href="{% url 'app:inicio' %}">Início</a><a class="on" href="{% url 'app:extrato' %}">Extrato</a></nav>
+{% endblock %}

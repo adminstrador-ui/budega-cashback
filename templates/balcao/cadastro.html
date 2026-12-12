@@ -1,0 +1,14 @@
+{% extends "balcao/base.html" %}
+{% block content %}
+<p><a href="{% url 'balcao:inicio' %}">← Voltar</a></p>
+<h2 style="font-size:26px;color:var(--bordo)">Cadastro rápido</h2>
+<form method="post" class="stack" style="margin-top:12px">{% csrf_token %}
+  <input type="hidden" name="compra" value="{{ form.compra }}">
+  <div><label class="l" for="fone">Celular com DDD</label><input id="fone" name="fone" class="big-input" inputmode="tel" value="{{ form.fone }}" required></div>
+  <div><label class="l" for="nome">Nome</label><input id="nome" name="nome" class="big-input" value="{{ form.nome }}" autofocus></div>
+  <div><label class="l" for="cpf">CPF <small>opcional</small></label><input id="cpf" name="cpf" class="big-input" inputmode="numeric" value="{{ form.cpf }}"></div>
+  <label class="check"><input type="checkbox" name="lgpd"> <span>O cliente aceita participar do programa e que a Budega guarde celular, nome e compras para calcular o cashback (LGPD).</span></label>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <button class="btn lg">Cadastrar e continuar</button>
+</form>
+{% endblock %}

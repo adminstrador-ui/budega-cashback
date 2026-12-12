@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{% block t %}Painel{% endblock %} · Budega Cashback{% endblock %}
+{% block body %}
+<header class="top"><div class="in">
+  <a href="{% url 'painel:dashboard' %}"><img src="{% static 'img/logo.png' %}" alt="Budega Conveniência"></a>
+  <nav class="tabs">
+    <a href="{% url 'painel:dashboard' %}" class="{% if aba == 'geral' %}on{% endif %}">Visão geral</a>
+    <a href="{% url 'painel:clientes' %}" class="{% if aba == 'clientes' %}on{% endif %}">Clientes</a>
+    <a href="{% url 'painel:conferencia' %}" class="{% if aba == 'conferencia' %}on{% endif %}">Conferência</a>
+    <a href="{% url 'painel:configuracoes' %}" class="{% if aba == 'config' %}on{% endif %}">Regras</a>
+    <a href="{% url 'painel:operadores' %}" class="{% if aba == 'operadores' %}on{% endif %}">Operadores</a>
+    <a href="{% url 'balcao:inicio' %}" target="_blank">Abrir Balcão ↗</a>
+    <form method="post" action="{% url 'painel:logout' %}" style="display:inline">{% csrf_token %}<button class="btn ghost sm" style="color:#fff;opacity:.75">Sair</button></form>
+  </nav>
+</div></header>
+<main>
+{% include "_messages.html" %}
+{% block content %}{% endblock %}
+</main>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Entrar · Budega Cashback{% endblock %}
+{% block body %}
+<div class="login-wrap">
+  <form method="post" class="card stack">{% csrf_token %}
+    <img src="{% static 'img/logo.png' %}" alt="Budega Conveniência" style="background:var(--bordo);border-radius:12px;padding:6px 10px">
+    <h1 style="font-size:24px;color:var(--bordo);text-align:center">Painel do cashback</h1>
+    <div><label class="l" for="u">E-mail ou usuário</label><input id="u" name="username" autocomplete="username" required autofocus></div>
+    <div><label class="l" for="p">Senha</label><input id="p" type="password" name="password" autocomplete="current-password" required></div>
+    {% if form.errors %}<div class="err">E-mail ou senha incorretos.</div>{% endif %}
+    <button class="btn lg">Entrar</button>
+    <p class="note" style="text-align:center;margin:0">Caixa? Use a <a href="{% url 'balcao:inicio' %}">tela Balcão</a>. Cliente? Abra o <a href="{% url 'app:inicio' %}">app</a>.</p>
+  </form>
+</div>
+{% endblock %}

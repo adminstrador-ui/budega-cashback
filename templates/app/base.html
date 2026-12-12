@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Budega Cashback{% endblock %}
+{% block head %}<link rel="manifest" href="{% url 'app:manifest' %}"><link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}"><meta name="apple-mobile-web-app-capable" content="yes">{% endblock %}
+{% block body %}<div class="appw">{% block content %}{% endblock %}</div>{% endblock %}
+{% block scripts %}<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register("{% url 'app:sw' %}", { scope: '/app/' });</script>{% endblock %}

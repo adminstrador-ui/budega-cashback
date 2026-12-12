@@ -1,0 +1,29 @@
+{% extends "app/base.html" %}{% load static money %}
+{% block head %}{{ block.super }}<meta http-equiv="refresh" content="240">{% endblock %}
+{% block content %}
+<div class="hd">
+  <div class="row" style="justify-content:space-between"><img src="{% static 'img/logo.png' %}" alt="Budega"><a href="{% url 'app:sair' %}" style="color:#fff;opacity:.7;font-size:14px">Sair</a></div>
+  <p style="margin:18px 0 0;opacity:.8">Olá{% if c.name %}, {{ c.name }}{% endif %}! Seu saldo</p>
+  <div class="v">{{ s.available_cents|brl }}</div>
+  {% if s.next_expiry %}<span class="pill">{{ s.next_expiry.cents|brl }} vence em {{ s.next_expiry.date|date:"d/m" }}</span>{% else %}<span class="pill">Ganhe {{ pct|pct }} de volta em cada compra</span>{% endif %}
+</div>
+{% if pend %}
+<div class="card stack" style="margin:-38px 16px 16px;border:2px solid var(--ouro);position:relative">
+  <b>Resgate de {{ pend.amount_cents|brl }} no caixa</b>
+  <span class="mut">Código {{ pend.code }}. Confira com o atendente.</span>
+  {% if pend.customer_confirmed_at %}<span class="badge g">Você confirmou</span>{% else %}
+  <form method="post" action="{% url 'app:confirmar' pend.id %}">{% csrf_token %}<button class="btn lg">Confirmar uso do saldo</button></form>{% endif %}
+</div>
+{% endif %}
+<div class="qrbox"{% if pend %} style="margin-top:0"{% endif %}>
+  <b>Mostre no caixa</b>
+  {{ qr|safe }}
+  <div class="note">O código muda a cada poucos minutos. Ou informe seu celular: {{ c.phone_display }}</div>
+</div>
+<div style="padding:18px 16px 0">
+  <div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Últimos movimentos</h3><a href="{% url 'app:extrato' %}">ver tudo</a></div>
+  {% for e in ultimos %}<div class="ent"><div><b>{{ e.get_type_display }}</b><div class="note">{{ e.created_at|date:"d/m/Y H:i" }}</div></div><b class="{% if e.amount_cents > 0 %}pos{% else %}neg{% endif %}">{{ e.amount_cents|signed_brl }}</b></div>
+  {% empty %}<p class="mut">Faça sua primeira compra na Budega e informe seu celular no caixa.</p>{% endfor %}
+</div>
+<nav class="tb"><a class="on" href="{% url 'app:inicio' %}">Início</a><a href="{% url 'app:extrato' %}">Extrato</a></nav>
+{% endblock %}

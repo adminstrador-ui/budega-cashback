@@ -1,0 +1,19 @@
+{% extends "balcao/base.html" %}
+{% block content %}
+<form method="post" id="f" style="text-align:center">{% csrf_token %}
+  <h2 style="font-size:26px;color:var(--bordo);margin-top:10px">Digite seu PIN</h2>
+  <p class="mut">Operador do caixa · {{ store.name }}</p>
+  <input type="password" name="pin" id="pin" inputmode="numeric" autocomplete="off" maxlength="6" class="big-input" style="text-align:center;letter-spacing:.5em;max-width:220px;margin:8px auto" autofocus aria-label="PIN">
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <div class="pinpad" style="margin-top:18px">
+    {% for n in "123456789" %}<button type="button" data-n="{{ n }}">{{ n }}</button>{% endfor %}
+    <button type="button" data-n="C" style="font-size:16px">Limpar</button><button type="button" data-n="0">0</button><button type="submit" style="background:var(--rubi);color:#fff;font-size:16px">Entrar</button>
+  </div>
+</form>
+<script>
+document.querySelectorAll('.pinpad [data-n]').forEach(b => b.onclick = () => {
+  const i = document.getElementById('pin');
+  if (b.dataset.n === 'C') i.value = ''; else if (i.value.length < 6) i.value += b.dataset.n;
+});
+</script>
+{% endblock %}

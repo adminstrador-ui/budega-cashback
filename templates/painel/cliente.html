@@ -1,0 +1,30 @@
+{% extends "painel/base.html" %}{% load money %}
+{% block t %}{{ c }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'painel:clientes' %}">← Clientes</a></p>
+<div class="page-h"><div><h1>{{ c.name|default:"(sem nome)" }}</h1><p class="mut" style="margin:4px 0 0">{{ c.phone_display }}{% if c.cpf %} · CPF {{ c.cpf }}{% endif %} · cliente desde {{ c.created_at|date:"d/m/Y" }}</p></div>
+  <div class="row"><a class="btn sec sm" href="{% url 'painel:cliente_exportar' c.id %}">Exportar dados (LGPD)</a>
+  <form method="post" action="{% url 'painel:cliente_anonimizar' c.id %}" onsubmit="return confirm('Apagar nome, CPF e celular deste cliente? O histórico financeiro fica.')">{% csrf_token %}<button class="btn danger sm">Anonimizar</button></form></div>
+</div>
+<div class="stats">
+  <div class="card stat a"><div class="k">Saldo disponível</div><div class="v">{{ s.available_cents|brl }}</div><div class="h">{% if s.next_expiry %}{{ s.next_expiry.cents|brl }} vence em {{ s.next_expiry.date|date:"d/m" }}{% else %}nada a vencer{% endif %}</div></div>
+  <div class="card stat"><div class="k">Reservado no caixa</div><div class="v">{{ s.reserved_cents|brl }}</div></div>
+  <div class="card stat"><div class="k">Compras</div><div class="v">{{ stats.n|default:0 }}</div></div>
+  <div class="card stat"><div class="k">Total pago</div><div class="v">{{ stats.total|default:0|brl }}</div></div>
+</div>
+<div class="balc" style="margin-top:16px;grid-template-columns:minmax(0,1fr) minmax(0,360px)">
+  <div class="card" style="padding:0"><div style="padding:16px 20px"><h3>Extrato</h3></div><div class="scroll"><table>
+    <tr><th>Data</th><th>Movimento</th><th>Obs.</th><th class="r">Valor</th><th class="r">Saldo</th></tr>
+    {% for e in entries %}<tr><td>{{ e.created_at|date:"d/m/Y H:i" }}</td><td>{{ e.get_type_display }}</td><td class="mut">{{ e.note }}{% if e.created_by %} · {{ e.created_by }}{% endif %}</td><td class="r {% if e.amount_cents > 0 %}pos{% else %}neg{% endif %}">{{ e.amount_cents|signed_brl }}</td><td class="r">{{ e.balance_after|brl }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="empty">Sem movimentos.</td></tr>{% endfor %}
+  </table></div></div>
+  <form method="post" class="card stack">{% csrf_token %}
+    <h3>Ajuste manual</h3>
+    <div class="seg row"><label class="check"><input type="radio" name="tipo" value="credito" checked> Dar crédito</label><label class="check"><input type="radio" name="tipo" value="debito"> Tirar saldo</label></div>
+    <div><label class="l" for="valor">Valor (R$)</label><input id="valor" name="valor" inputmode="decimal" placeholder="0,00" required></div>
+    <div><label class="l" for="motivo">Motivo</label><input id="motivo" name="motivo" placeholder="Ex.: brinde de aniversário" required></div>
+    <button class="btn">Lançar ajuste</button>
+    <p class="note" style="margin:0">Todo ajuste fica registrado no extrato com seu usuário.</p>
+  </form>
+</div>
+{% endblock %}

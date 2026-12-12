@@ -1,0 +1,15 @@
+{% extends "balcao/base.html" %}{% load money %}
+{% block content %}
+<div style="text-align:center;padding:10px 0">
+  <div style="width:72px;height:72px;border-radius:50%;background:#e7f6ef;color:var(--ok);display:grid;place-items:center;font-size:38px;margin:0 auto">✓</div>
+  <h2 style="color:var(--bordo);margin-top:10px">Pronto!</h2>
+  <p class="mut">{{ c.name|default:c.phone_display }}{% if sale.receipt_number %} · cupom {{ sale.receipt_number }}{% endif %}</p>
+</div>
+<div class="card stack">
+  {% if sale.discount_cents %}<div class="row" style="justify-content:space-between"><span class="mut">Desconto usado</span><b>{{ sale.discount_cents|brl }}</b></div>{% endif %}
+  <div class="row" style="justify-content:space-between"><span class="mut">Valor pago</span><b>{{ sale.paid_cents|brl }}</b></div>
+  <div class="row" style="justify-content:space-between"><span class="mut">Cashback ganho</span><b class="pos">+ {{ sale.cashback_cents|brl }}</b></div>
+  <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:10px"><span class="mut">Novo saldo</span><b style="font-size:22px">{{ s.available_cents|brl }}</b></div>
+</div>
+<a class="btn lg" style="margin-top:16px" href="{% url 'balcao:inicio' %}">Próximo cliente</a>
+{% endblock %}

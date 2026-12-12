@@ -1,0 +1,20 @@
+{% extends "app/base.html" %}{% load static %}
+{% block content %}
+<div class="hd" style="padding-bottom:40px;text-align:center"><img src="{% static 'img/logo.png' %}" alt="Budega Conveniência" style="height:56px"><h1 style="margin-top:14px;font-size:28px">Seu cashback da Budega</h1><p style="opacity:.8;margin:6px 0 0">Compre, ganhe de volta e use como desconto.</p></div>
+<form method="post" class="card stack" style="margin:-24px 16px 0">{% csrf_token %}
+  {% if etapa == "fone" %}
+    <div><label class="l" for="fone">Seu celular com DDD</label><input id="fone" name="fone" inputmode="tel" class="big-input" value="{{ fone }}" placeholder="(85) 99999-0001" required autofocus></div>
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <button class="btn lg">Receber código</button>
+  {% else %}
+    <input type="hidden" name="fone" value="{{ fone }}">
+    <p style="margin:0">Enviamos um código para <b>{{ fone }}</b>.</p>
+    {% if codigo_teste %}<div class="teste">Modo de teste (sem SMS): seu código é <b>{{ codigo_teste }}</b></div>{% endif %}
+    <div><label class="l" for="codigo">Código de 6 números</label><input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="otp" required autofocus></div>
+    {% if novo %}<label class="check"><input type="checkbox" name="lgpd"> <span>Aceito participar do programa de cashback e que a Budega guarde meu celular e minhas compras para calcular o saldo (LGPD).</span></label>{% endif %}
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <button class="btn lg">Entrar</button>
+    <a href="{% url 'app:entrar' %}" class="btn ghost">Trocar número</a>
+  {% endif %}
+</form>
+{% endblock %}

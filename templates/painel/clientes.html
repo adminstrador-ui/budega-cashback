@@ -1,0 +1,12 @@
+{% extends "painel/base.html" %}{% load money %}
+{% block t %}Clientes{% endblock %}
+{% block content %}
+<div class="page-h"><h1>Clientes</h1>
+  <form class="row" method="get"><input name="q" value="{{ q }}" placeholder="Nome, celular ou CPF" style="width:280px"><button class="btn sec">Buscar</button></form>
+</div>
+<div class="card" style="padding:0"><div class="scroll"><table>
+<tr><th>Nome</th><th>Celular</th><th>CPF</th><th>Cliente desde</th><th class="r">Saldo</th></tr>
+{% for c in clientes %}<tr><td><a href="{% url 'painel:cliente' c.id %}"><b>{{ c.name|default:"(sem nome)" }}</b></a></td><td>{{ c.phone_display }}</td><td>{{ c.cpf|default:"—" }}</td><td>{{ c.created_at|date:"d/m/Y" }}</td><td class="r">{{ c.saldo|default:0|brl }}</td></tr>
+{% empty %}<tr><td colspan="5" class="empty">Nenhum cliente encontrado.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}
