@@ -21,6 +21,8 @@ O sistema não depende do SmartPos: no modo manual o caixa lança o desconto no 
 
 Na primeira vez ele leva 1 a 2 minutos para preparar tudo. Os dados ficam no arquivo `dados/cashback.sqlite3`.
 
+Para mudar textos ou visual, edite os arquivos em `templates/` (HTML) e `static/css/budega.css` com o sistema ligado e recarregue a página no navegador (F5; se o CSS não mudar, Ctrl+F5).
+
 | Tela | Endereço | Acesso de teste |
 |---|---|---|
 | Painel | http://localhost:8000/painel/ | dono@budega.local / budega123 |
